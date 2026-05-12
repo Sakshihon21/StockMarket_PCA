@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Interactive Stock Market PCA Dashboard — Dimensionality Reduction and K-Means Clustering Analysis on financial data." />
+    <!-- Google Fonts for Modern Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <title>Stock Market PCA Dashboard</title>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>Market PCA <span>Intelligence</span></h1>
+        <p>Interactive Dimensionality Reduction &amp; Clustering Analysis on Stock Market Data</p>
+      </header>
+      
+      <main>
+        <div id="loading" class="loading-state">
+          <div class="spinner"></div>
+          <p>Analyzing synthetic market data and computing PCA clusters…</p>
+        </div>
+
+        <div id="dashboard" class="dashboard-grid hidden">
+
+          <!-- ── SECTION 1: HOW PCA WORKS ──────────────────────────── -->
+          <div class="section-header full-width">
+            <div class="section-badge">01</div>
+            <h2 class="section-title">Understanding PCA on Stock Data</h2>
+          </div>
+
+          <div class="card glass-panel info-card">
+            <h3>What is PCA?</h3>
+            <p>
+              <strong>Principal Component Analysis (PCA)</strong> is a mathematical technique that
+              compresses high-dimensional data into a smaller set of new variables called
+              <em>Principal Components (PCs)</em> — each one a weighted combination of the originals.
+            </p>
+            <p>
+              In this dashboard, we start with <strong>100 stocks × 1,249 daily return values</strong>.
+              That is a 100-dimensional dataset — completely impossible to visualise directly.
+              PCA finds the directions (axes) along which the data varies the most and projects
+              everything onto just 3 of those axes, retaining the maximum possible information.
+            </p>
+          </div>
+
+          <div class="card glass-panel info-card">
+            <h3>Why Apply PCA to Stocks?</h3>
+            <p>
+              Stock prices do not move independently. Hidden <em>market factors</em> — broad economic
+              cycles, sector-wide news, interest-rate shifts — cause groups of stocks to move
+              together. PCA automatically detects these shared patterns without you needing to
+              define them first.
+            </p>
+            <p>
+              The result: stocks that belong to the <strong>same underlying sector or factor</strong>
+              end up close together in PCA space, making clusters visible that would be buried in
+              the raw 100-dimensional data.
+            </p>
+          </div>
+
+          <!-- ── PCA PIPELINE ────────────────────────────────────────── -->
+          <div class="card glass-panel pipeline-card full-width">
+            <h3>Step-by-Step: How PCA is Applied to This Dataset</h3>
+            <div class="pipeline">
+              <div class="pipeline-step">
+                <div class="step-icon">📥</div>
+                <div class="step-content">
+                  <span class="step-num">Step 1</span>
+                  <strong>Load Price Data</strong>
+                  <p>1,250 trading days of price data for 100 synthetic stocks is loaded from <code>stock_data.csv</code>. Each stock has a sector affiliation (Tech, Health, Finance) embedded in how its prices were generated.</p>
+                </div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step">
+                <div class="step-icon">📊</div>
+                <div class="step-content">
+                  <span class="step-num">Step 2</span>
+                  <strong>Compute Daily Returns</strong>
+                  <p>Raw prices are converted to <em>percentage returns</em> (<code>pct_change()</code>). This removes absolute price levels, making all stocks comparable regardless of whether they trade at $10 or $500.</p>
+                </div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step">
+                <div class="step-icon">⚖️</div>
+                <div class="step-content">
+                  <span class="step-num">Step 3</span>
+                  <strong>Standardise (Z-score)</strong>
+                  <p>Returns are standardised with <code>StandardScaler</code> so every stock has <strong>mean = 0</strong> and <strong>std = 1</strong>. This prevents high-volatility stocks from dominating the PCA simply because their numbers are larger.</p>
+                </div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step">
+                <div class="step-icon">🔬</div>
+                <div class="step-content">
+                  <span class="step-num">Step 4</span>
+                  <strong>Fit PCA (3 Components)</strong>
+                  <p>sklearn's <code>PCA(n_components=3)</code> decomposes the 1,249-dimensional return space. It computes the covariance matrix, finds its eigenvectors (the principal components), and projects each stock onto the top 3.</p>
+                </div>
+              </div>
+              <div class="pipeline-arrow">→</div>
+              <div class="pipeline-step">
+                <div class="step-icon">🎯</div>
+                <div class="step-content">
+                  <span class="step-num">Step 5</span>
+                  <strong>K-Means Clustering</strong>
+                  <p>K-Means (<code>k=3</code>) is run on the 3 PC scores. Stocks within the same cluster share similar return patterns. The 3 clusters naturally align with the hidden Tech / Health / Finance sectors.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SECTION 2: VARIANCE ─────────────────────────────────── -->
+          <div class="section-header full-width">
+            <div class="section-badge">02</div>
+            <h2 class="section-title">Variance Explained by Each Component</h2>
+          </div>
+
+          <div class="card glass-panel metrics-card full-width">
+            <div id="variance-stats" class="stats-container">
+              <!-- Injected by JS -->
+            </div>
+            <div class="variance-explanation">
+              <div class="ve-item">
+                <span class="ve-dot" style="background: #ff3366;"></span>
+                <p><strong>PC 1 (largest %)</strong> — Captures the dominant market-wide force. Stocks with high positive scores move together with the broad market; negative scores move against it. This often corresponds to the largest sector in the dataset (here: <em>Technology</em>).</p>
+              </div>
+              <div class="ve-item">
+                <span class="ve-dot" style="background: #20d8ba;"></span>
+                <p><strong>PC 2 (second %)</strong> — Captures the next-largest independent trend, typically a <em>sector-rotation factor</em> — e.g., Healthcare stocks moving in the opposite direction to Finance stocks during rate changes.</p>
+              </div>
+              <div class="ve-item">
+                <span class="ve-dot" style="background: #8833ff;"></span>
+                <p><strong>PC 3 (third %)</strong> — Captures more subtle variation: idiosyncratic sub-sector movement not explained by the first two components. Together, the 3 PCs summarise the <em>total explained variance</em> shown above.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SECTION 3: 2D CHART ────────────────────────────────── -->
+          <div class="section-header full-width">
+            <div class="section-badge">03</div>
+            <h2 class="section-title">2D Cluster Map</h2>
+          </div>
+
+          <div class="card glass-panel chart-card plot-2d">
+            <div id="plot-2d" class="plot-container"></div>
+          </div>
+
+          <div class="card glass-panel explain-card">
+            <h3>How to Read This Chart</h3>
+            <ul class="explain-list">
+              <li>
+                <span class="bullet-icon">📍</span>
+                <div><strong>Each dot = one stock.</strong> There are 100 stocks projected from 1,249-dimensional return space down to just 2 dimensions (PC1 and PC2).</div>
+              </li>
+              <li>
+                <span class="bullet-icon">↔️</span>
+                <div><strong>X-axis (PC 1)</strong> represents the strongest shared trend across all stocks. Stocks far to the right have high positive exposure to this dominant factor; stocks to the left have negative exposure.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">↕️</span>
+                <div><strong>Y-axis (PC 2)</strong> is the second independent trend — orthogonal to PC1. It separates stocks that diverge in a direction that PC1 cannot explain.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">🎨</span>
+                <div><strong>Colour = K-Means cluster.</strong> Three colours mark the three sectors discovered automatically. Stocks of the same colour behave similarly in the market — they share correlated return patterns over years of trading data.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">🔍</span>
+                <div><strong>Proximity = similarity.</strong> Two stocks plotted close together have highly correlated return histories. A portfolio manager uses this to avoid double-exposure to the same factor by picking one stock from each cluster.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">⚠️</span>
+                <div><strong>Information loss:</strong> PC3 is not shown here. Stocks that look close in 2D may actually be separated in 3D — use the 3D chart to confirm.</div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ── SECTION 4: 3D CHART ────────────────────────────────── -->
+          <div class="section-header full-width">
+            <div class="section-badge">04</div>
+            <h2 class="section-title">3D Dimensional Projection</h2>
+          </div>
+
+          <div class="card glass-panel chart-card plot-3d">
+            <div id="plot-3d" class="plot-container"></div>
+          </div>
+
+          <div class="card glass-panel explain-card">
+            <h3>How to Read This Chart</h3>
+            <ul class="explain-list">
+              <li>
+                <span class="bullet-icon">🌐</span>
+                <div><strong>Same 100 stocks, now in 3D.</strong> A third axis — PC3 — is added. This recovers information that was invisible in the 2D flat view, giving a fuller picture of each stock's position in factor space.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">🖱️</span>
+                <div><strong>Interactive:</strong> drag to rotate, scroll to zoom, hover for stock names. Rotate until you see the clusters separate the most — that angle shows which two PCs best discriminate between sectors.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">📐</span>
+                <div><strong>Z-axis (PC 3)</strong> highlights finer within-sector differences: e.g., large-cap Tech vs. small-cap Tech may sit at different Z heights even though they share the same colour cluster.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">🎨</span>
+                <div><strong>Colours are identical to the 2D map</strong> — same K-Means assignment. If a cluster that appears mixed in 2D separates cleanly in 3D, it means the distinguishing factor lives in PC3.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">📦</span>
+                <div><strong>Cluster volume:</strong> A tightly packed cluster means those stocks are very correlated — they effectively act as one asset. A spread-out cluster contains more internal diversity and is safer to hold multiple stocks from.</div>
+              </li>
+              <li>
+                <span class="bullet-icon">🧭</span>
+                <div><strong>Outliers</strong> — dots floating far from any cluster — represent stocks with idiosyncratic behaviour not well explained by the three dominant factors. These may be turn-around stories or newly listed companies.</div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ── SECTION 5: CLUSTERING DEEP-DIVE ───────────────────── -->
+          <div class="section-header full-width">
+            <div class="section-badge">05</div>
+            <h2 class="section-title">K-Means Clustering — Deep Dive</h2>
+          </div>
+
+          <div class="card glass-panel info-card cluster-deep">
+            <h3>How K-Means Works on PCA Scores</h3>
+            <p>After PCA projects each stock to a 3-number coordinate <code>[PC1, PC2, PC3]</code>, K-Means groups those points into <strong>k = 3</strong> clusters by minimising the within-cluster sum of squared distances to the cluster centroid.</p>
+            <div class="cluster-steps">
+              <div class="cs-step"><span class="cs-num">①</span><p><strong>Initialisation:</strong> Three random centroids are placed in the 3D PC space (fixed seed for reproducibility).</p></div>
+              <div class="cs-step"><span class="cs-num">②</span><p><strong>Assignment:</strong> Every stock is assigned to the nearest centroid using Euclidean distance in PC-space.</p></div>
+              <div class="cs-step"><span class="cs-num">③</span><p><strong>Update:</strong> Each centroid moves to the geometric mean of its assigned stocks.</p></div>
+              <div class="cs-step"><span class="cs-num">④</span><p><strong>Repeat:</strong> Steps ② and ③ iterate until assignments no longer change — convergence.</p></div>
+            </div>
+            <p class="mt">Because the input to K-Means is already in PCA-reduced space, the distances are <em>meaningful</em>: they reflect genuine behavioural similarity, not just co-incidental price-level proximity.</p>
+          </div>
+
+          <div class="card glass-panel info-card cluster-legend-card">
+            <h3>What Each Cluster Represents</h3>
+            <div class="cluster-legend">
+              <div class="cl-item">
+                <div class="cl-swatch" style="background: linear-gradient(135deg, #ff3366, #ff6b8a);"></div>
+                <div>
+                  <strong>Cluster A <span class="cl-tag">High-Momentum / Tech</span></strong>
+                  <p>Stocks with large positive PC1 scores. They ride the dominant market factor hardest — high beta, typically growth-oriented. In a bull market these outperform; in a downturn they fall first and furthest.</p>
+                </div>
+              </div>
+              <div class="cl-item">
+                <div class="cl-swatch" style="background: linear-gradient(135deg, #20d8ba, #4eecd4);"></div>
+                <div>
+                  <strong>Cluster B <span class="cl-tag">Defensive / Healthcare</span></strong>
+                  <p>Stocks centred near PC1 = 0 but with distinct PC2 scores. They are less correlated with the broad market and tend to be driven by sector-specific catalysts (regulatory changes, drug approvals), making them a useful hedge.</p>
+                </div>
+              </div>
+              <div class="cl-item">
+                <div class="cl-swatch" style="background: linear-gradient(135deg, #8833ff, #a966ff);"></div>
+                <div>
+                  <strong>Cluster C <span class="cl-tag">Value / Finance</span></strong>
+                  <p>Stocks with negative PC1 or strong PC2/PC3 differentiation. These are driven by interest-rate and credit-cycle factors — they often move counter-cyclically, rising when Tech falls, providing natural portfolio diversification.</p>
+                </div>
+              </div>
+            </div>
+            <p class="mt"><em>Note: cluster labels (A/B/C) are automatically assigned by K-Means and may rotate between runs. The colours in the charts are the canonical identifiers.</em></p>
+          </div>
+
+        </div><!-- /#dashboard -->
+      </main>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
